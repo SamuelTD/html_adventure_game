@@ -1,0 +1,21 @@
+[
+    {
+      "name": "Goblin",
+      "hp": 1,
+      "speed": "slow",
+      "chasePlayer": true,
+      "xpValue": 1,
+      "power": 1,
+      "spriteBase": "goblin"
+    },
+    {
+      "name": "Slime",
+      "hp": 2,
+      "speed": "slow",
+      "chasePlayer": false,
+      "xpValue": 2,
+      "power": 2,
+      "spriteBase": "slime"
+    }
+  ]
+  
