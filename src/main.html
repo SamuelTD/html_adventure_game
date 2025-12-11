@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Zork Adventure – v0.8.5</title>
+  <title>Zork Adventure – v0.8.6</title>
   <style>
     body {
       margin: 0;
@@ -42,7 +42,7 @@
       image-rendering: pixelated;
     }
 
-    /* HUD now 3 columns: hearts | coins | XP */
+    /* HUD: hearts | coins | XP */
     .hud {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -187,7 +187,7 @@
       Move with <span class="keys">Z Q S D</span> (hold to move)<br />
       Shoot with <span class="keys">↑ ↓ ← →</span> (hold to auto-fire)
     </div>
-    <div class="version">v0.8.5</div>
+    <div class="version">v0.8.6</div>
   </div>
 
   <script>
@@ -208,6 +208,11 @@
 
     const GRASS_COLORS = ["#4caf50", "#43a047", "#388e3c", "#2e7d32", "#66bb6a"];
     const OBSTACLE_COLORS = ["#6b7280", "#78716c", "#9ca3af", "#a16207", "#92400e"];
+
+    // Player animation
+    const WALK_FRAME_INTERVAL = 150; // ms between walk frames
+    const PLAYER_DIRECTIONS = ["up", "down", "left", "right"];
+    const PLAYER_FRAME_COUNT = 3; // left / neutral / right
 
     // Normalized monster speeds (tiles per second)
     const MONSTER_SPEED_SLOW   = 1;
@@ -249,10 +254,30 @@
     const xpLabel = document.getElementById('xpLabel');
     const coinsDisplay = document.getElementById('coinsDisplay');
 
-    const playerImg = new Image();
-    playerImg.src = "assets/player.png";
-    let playerReady = false;
-    playerImg.onload = () => (playerReady = true);
+    // Player directional sprites
+    const playerSprites = {
+      up: [],
+      down: [],
+      left: [],
+      right: []
+    };
+    let playerSpritesReady = false;
+    (function loadPlayerSprites() {
+      let loaded = 0;
+      const total = PLAYER_DIRECTIONS.length * PLAYER_FRAME_COUNT;
+
+      for (const dir of PLAYER_DIRECTIONS) {
+        for (let i = 0; i < PLAYER_FRAME_COUNT; i++) {
+          const img = new Image();
+          img.src = `assets/player/${dir}_${i}.png`;
+          img.onload = () => {
+            loaded++;
+            if (loaded >= total) playerSpritesReady = true;
+          };
+          playerSprites[dir].push(img);
+        }
+      }
+    })();
 
     const coinImg = new Image();
     coinImg.src = "assets/coin.png";
@@ -301,10 +326,15 @@
       xp: 0,
       level: 1,
       nextLevelXp: 5,
-      coins: 0
+      coins: 0,
+
+      direction: "down",
+      walkFrame: 1,            // 0: left leg, 1: neutral, 2: right leg
+      lastWalkFrameChange: 0,
+      isMoving: false
     };
 
-    let lastDirection = { dx: 0, dy: -1 };
+    let lastDirectionVector = { dx: 0, dy: -1 }; // legacy, mostly unused now
     const projectile = { active: false, x: 0, y: 0, dx: 0, dy: 0 };
     let monsters = [];
     let obstacles = [];
@@ -420,8 +450,13 @@
       player.level = 1;
       player.nextLevelXp = 5;
       player.coins = 0;
+      player.direction = "down";
+      player.walkFrame = 1;
+      player.lastWalkFrameChange = 0;
+      player.isMoving = false;
+
       projectile.active = false;
-      lastDirection = { dx: 0, dy: -1 };
+      lastDirectionVector = { dx: 0, dy: -1 };
       monsters = [];
       obstacles = [];
       coins = [];
@@ -477,16 +512,25 @@
     function handleMovement() {
       if (gameOver) return;
       const now = performance.now();
+      player.isMoving = false; // reset; will set true if we actually move this frame
+
       for (const key of keysHeld) {
-        let dir = null, dx = 0, dy = 0;
-        if (key === 'z') { dir = 'up'; dy = -1; }
-        if (key === 's') { dir = 'down'; dy = 1; }
-        if (key === 'q') { dir = 'left'; dx = -1; }
-        if (key === 'd') { dir = 'right'; dx = 1; }
-        if (dir && now - lastMoveTime[dir] >= MOVE_DELAY) {
-          movePlayer(dx, dy);
-          lastMoveTime[dir] = now;
-          lastDirection = { dx, dy };
+        let dirName = null, dx = 0, dy = 0;
+        if (key === 'z') { dirName = 'up'; dy = -1; }
+        if (key === 's') { dirName = 'down'; dy = 1; }
+        if (key === 'q') { dirName = 'left'; dx = -1; }
+        if (key === 'd') { dirName = 'right'; dx = 1; }
+
+        if (dirName) {
+          if (now - lastMoveTime[dirName] >= MOVE_DELAY) {
+            const moved = movePlayer(dx, dy);
+            lastMoveTime[dirName] = now;
+            if (moved) {
+              player.isMoving = true;
+              player.direction = dirName;
+              lastDirectionVector = { dx, dy };
+            }
+          }
         }
       }
     }
@@ -506,6 +550,19 @@
             lastShotTime[dirName] = now;
           }
         }
+      }
+    }
+
+    // === Player animation update ===
+    function updatePlayerAnimation(timestamp) {
+      if (player.isMoving) {
+        if (timestamp - player.lastWalkFrameChange >= WALK_FRAME_INTERVAL) {
+          player.walkFrame = (player.walkFrame + 1) % PLAYER_FRAME_COUNT; // 0,1,2
+          player.lastWalkFrameChange = timestamp;
+        }
+      } else {
+        // idle → neutral frame
+        player.walkFrame = 1;
       }
     }
 
@@ -608,13 +665,14 @@
         newX < 0 || newX >= GRID_COLS ||
         newY < 0 || newY >= GRID_ROWS ||
         obstacles.some(o => o.x === newX && o.y === newY)
-      ) return;
+      ) return false;
       player.x = newX;
       player.y = newY;
       checkPlayerMonsterCollision();
       if (!gameOver) {
         collectCoinsAtPlayerTile();
       }
+      return true;
     }
 
     function fireProjectile(direction) {
@@ -733,12 +791,20 @@
     function drawPlayer() {
       const px = player.x * TILE_SIZE;
       const py = player.y * TILE_SIZE;
-      if (playerReady) {
-        ctx.drawImage(playerImg, px, py, TILE_SIZE, TILE_SIZE);
-      } else {
-        ctx.fillStyle = "#22c55e";
-        ctx.fillRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+
+      if (playerSpritesReady) {
+        const frames = playerSprites[player.direction] || playerSprites.down;
+        const frameIndex = Math.min(Math.max(player.walkFrame, 0), PLAYER_FRAME_COUNT - 1);
+        const img = frames[frameIndex];
+        if (img) {
+          ctx.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
+          return;
+        }
       }
+
+      // Fallback if sprites not loaded
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12);
     }
 
     function drawMonsters() {
@@ -772,6 +838,7 @@
       lastTimestamp = timestamp;
 
       handleMovement();
+      updatePlayerAnimation(timestamp);
       handleShooting();
       updateMonstersMovement();
       updateProjectile(dt);
