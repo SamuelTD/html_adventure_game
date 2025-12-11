@@ -1,19 +1,26 @@
 // js/render.js
 
-import {
-  TILE_SIZE, GRID_COLS, GRID_ROWS
-} from './config.js';
+import { TILE_SIZE, GRID_COLS, GRID_ROWS } from './config.js';
 
 import {
-  grassVariants, obstacleVariants,
-  playerSprites, playerSpritesReady,
-  coinImg, coinReady,
-  arrowImg, arrowReady
+  grassVariants,
+  obstacleVariants,
+  playerSprites,
+  playerSpritesReady,
+  coinImg,
+  coinReady,
+  arrowImg,
+  arrowReady
 } from './assets.js';
 
 import {
-  player, monsters, obstacles, coins, projectiles,
-  grassMap, gameOver
+  player,
+  monsters,
+  obstacles,
+  coins,
+  projectiles,
+  grassMap,
+  gameOver
 } from './state.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -27,6 +34,7 @@ const xpFill = document.getElementById('xpFill');
 const xpLabel = document.getElementById('xpLabel');
 const coinsDisplay = document.getElementById('coinsDisplay');
 const overlay = document.getElementById('gameOverOverlay');
+const attackSpeedValueEl = document.getElementById('attackSpeedValue');
 
 export function drawFrame() {
   drawGrid();
@@ -83,13 +91,7 @@ function drawCoins() {
     const py = c.y * TILE_SIZE + TILE_SIZE / 2;
     if (coinReady) {
       const size = TILE_SIZE * 0.6;
-      ctx.drawImage(
-        coinImg,
-        px - size / 2,
-        py - size / 2,
-        size,
-        size
-      );
+      ctx.drawImage(coinImg, px - size / 2, py - size / 2, size, size);
     } else {
       const radius = TILE_SIZE * 0.2;
       ctx.fillStyle = '#facc15';
@@ -183,4 +185,10 @@ function updateHUD() {
   xpLabel.textContent = `Lv.${player.level}`;
 
   overlay.style.visibility = gameOver ? 'visible' : 'hidden';
+
+  if (attackSpeedValueEl) {
+    const aps =
+      player.attackSpeedMs > 0 ? 1000 / player.attackSpeedMs : 0;
+    attackSpeedValueEl.textContent = `${aps.toFixed(2)} /s`;
+  }
 }

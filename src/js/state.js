@@ -1,10 +1,19 @@
 // js/state.js
 
 import {
-  GRID_COLS, GRID_ROWS, TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT,
-  PROJECTILE_SPEED_TILES_PER_SEC, PLAYER_START_HP, PLAYER_MAX_HP,
-  MIN_MONSTER_RADIUS, SPEED_MAP,
-  MONSTER_SPAWN_INTERVAL, MAX_MONSTERS
+  GRID_COLS,
+  GRID_ROWS,
+  TILE_SIZE,
+  CANVAS_WIDTH,
+  CANVAS_HEIGHT,
+  PROJECTILE_SPEED_TILES_PER_SEC,
+  PLAYER_START_HP,
+  PLAYER_MAX_HP,
+  MIN_MONSTER_RADIUS,
+  SPEED_MAP,
+  MONSTER_SPAWN_INTERVAL,
+  MAX_MONSTERS,
+  ATTACK_COOLDOWN_MS
 } from './config.js';
 
 import { grassVariants, obstacleVariants } from './assets.js';
@@ -19,7 +28,9 @@ export const player = {
   level: 1,
   nextLevelXp: 5,
   coins: 0,
-  direction: 'down'
+  direction: 'down',
+  // v0.9.4 – dynamic attack speed (ms between shots)
+  attackSpeedMs: ATTACK_COOLDOWN_MS
 };
 
 // v0.9.3: multiple projectiles
@@ -27,8 +38,8 @@ export const projectiles = []; // each: { x, y, dx, dy }
 
 export const monsters = [];
 export const obstacles = [];
-export const coins = [];   // { x, y, amount }
-export let grassMap = [];  // stores variant indices
+export const coins = []; // { x, y, amount }
+export let grassMap = []; // stores variant indices
 export let gameOver = false;
 
 // Input / timing helpers
@@ -39,7 +50,7 @@ export const lastMoveTime = { up: 0, down: 0, left: 0, right: 0 };
 export let monsterSpawnTimer = 0;
 export let pendingSpawn = false; // if true, we owe a spawn once there's room
 
-// v0.9.3 – attack state (shared with input & projectile updates)
+// v0.9.3 / 0.9.4 – attack state
 export const attackState = {
   lastShotTime: 0 // ms timestamp of last allowed shot (performance.now())
 };
@@ -72,6 +83,7 @@ export function resetGame() {
   player.nextLevelXp = 5;
   player.coins = 0;
   player.direction = 'down';
+  player.attackSpeedMs = ATTACK_COOLDOWN_MS;
 
   projectiles.length = 0;
   monsters.length = 0;
@@ -85,7 +97,7 @@ export function resetGame() {
   attackState.lastShotTime = 0;
 
   generateGrassMap();
-  spawnMonster();      // starting monster
+  spawnMonster(); // starting monster
   generateObstacles();
 }
 
@@ -218,7 +230,8 @@ function aliveMonstersCount() {
 function isBlocked(x, y, selfMonster = null) {
   if (x < 0 || x >= GRID_COLS || y < 0 || y >= GRID_ROWS) return true;
   if (obstacles.some(o => o.x === x && o.y === y)) return true;
-  if (monsters.some(m => m !== selfMonster && m.alive && m.x === x && m.y === y)) return true;
+  if (monsters.some(m => m !== selfMonster && m.alive && m.x === x && m.y === y))
+    return true;
   return false;
 }
 
@@ -244,10 +257,13 @@ export function movePlayer(dx, dy) {
   const newY = player.y + dy;
 
   if (
-    newX < 0 || newX >= GRID_COLS ||
-    newY < 0 || newY >= GRID_ROWS ||
+    newX < 0 ||
+    newX >= GRID_COLS ||
+    newY < 0 ||
+    newY >= GRID_ROWS ||
     obstacles.some(o => o.x === newX && o.y === newY)
-  ) return false;
+  )
+    return false;
 
   player.x = newX;
   player.y = newY;
@@ -258,7 +274,7 @@ export function movePlayer(dx, dy) {
   return true;
 }
 
-// ---- Shooting & projectiles (v0.9.3 multi-projectile) ----
+// ---- Shooting & projectiles ----
 
 export function fireProjectile(dx, dy) {
   if (gameOver) return;
@@ -286,9 +302,8 @@ export function updateProjectiles(dt) {
     const px = p.x * TILE_SIZE;
     const py = p.y * TILE_SIZE;
 
-    // Off screen → remove and reset cooldown immediately
+    // Off screen → remove (no more cooldown reset in v0.9.4)
     if (px < 0 || px > CANVAS_WIDTH || py < 0 || py > CANVAS_HEIGHT) {
-      attackState.lastShotTime = 0; // cooldown reset
       continue;
     }
 
@@ -297,7 +312,7 @@ export function updateProjectiles(dt) {
 
     // Hit obstacle
     if (obstacles.some(o => o.x === tx && o.y === ty)) {
-      // no cooldown reset here (only off-screen)
+      // projectile consumed
       continue;
     }
 
@@ -342,11 +357,17 @@ export function updateMonstersMovement() {
     if (now - monster.lastMoveAt < intervalMs) continue;
     monster.lastMoveAt = now;
 
-    let dx = 0, dy = 0;
+    let dx = 0,
+      dy = 0;
 
     if (monster.chasePlayer) {
       const currentDist2 = dist2(monster.x, monster.y, player.x, player.y);
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1]
+      ];
       const candidates = [];
 
       for (const [cx, cy] of dirs) {
@@ -374,7 +395,12 @@ export function updateMonstersMovement() {
         }
       }
     } else {
-      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1]
+      ];
       const shuffled = dirs.sort(() => Math.random() - 0.5);
       for (const [cx, cy] of shuffled) {
         const nx = monster.x + cx;
@@ -439,6 +465,9 @@ export function gainXP(amount) {
     if (player.hp < PLAYER_MAX_HP) {
       player.hp += 1;
     }
+
+    // v0.9.4 – 10% faster attacks per level (cooldown * 0.9)
+    player.attackSpeedMs *= 0.9;
   }
 }
 

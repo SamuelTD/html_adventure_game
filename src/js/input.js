@@ -5,13 +5,11 @@ import {
   lastMoveTime,
   movePlayer,
   fireProjectile,
-  attackState
+  attackState,
+  player
 } from './state.js';
 
-import {
-  MOVE_DELAY,
-  ATTACK_COOLDOWN_MS
-} from './config.js';
+import { MOVE_DELAY } from './config.js';
 
 // Movement keys (ZQSD) – we only allow one active at a time
 const MOVE_KEYS = ['z', 'q', 's', 'd'];
@@ -71,7 +69,9 @@ export function handleMovement() {
   if (!currentMoveKey) return;
 
   const now = performance.now();
-  let dirName = null, dx = 0, dy = 0;
+  let dirName = null,
+    dx = 0,
+    dy = 0;
 
   switch (currentMoveKey) {
     case 'z':
@@ -100,21 +100,23 @@ export function handleMovement() {
   }
 }
 
-// ---- Shooting: global cooldown, multiple projectiles allowed ----
+// ---- Shooting: dynamic cooldown from player.attackSpeedMs ----
 
 export function handleShooting() {
   const now = performance.now();
 
-  // If still under cooldown (and we actually started it), do nothing
+  const cooldown = player.attackSpeedMs || 1;
+
   if (
     attackState.lastShotTime !== 0 &&
-    now - attackState.lastShotTime < ATTACK_COOLDOWN_MS
+    now - attackState.lastShotTime < cooldown
   ) {
     return;
   }
 
   // Determine shooting direction from arrow keys (priority order)
-  let dx = 0, dy = 0;
+  let dx = 0,
+    dy = 0;
   if (keysHeld.has('arrowup')) {
     dy = -1;
   } else if (keysHeld.has('arrowdown')) {

@@ -2,13 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Zork Adventure – v0.9.3</title>
+  <title>Zork Adventure – v0.9.4</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="game-wrapper">
     <h1>Zork Adventure</h1>
-    <canvas id="gameCanvas"></canvas>
+
+    <!-- Play area: stats sidebar + game canvas -->
+    <div class="play-area">
+      <div class="stats-panel">
+        <div class="stat">
+          <img
+            src="assets/icons/attack_speed.png"
+            alt="Attack speed icon"
+            class="stat-icon"
+          />
+          <div class="stat-text">
+            <div class="stat-label">Attack speed</div>
+            <div class="stat-value" id="attackSpeedValue">0.00 /s</div>
+          </div>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas"></canvas>
+    </div>
 
     <!-- HUD row -->
     <div class="hud">
@@ -35,7 +53,7 @@
       Move with <span class="keys">Z Q S D</span> (hold to move)<br />
       Shoot with <span class="keys">↑ ↓ ← →</span> (hold to auto-fire)
     </div>
-    <div class="version">v0.9.3</div>
+    <div class="version">v0.9.4</div>
   </div>
 
   <script type="module">

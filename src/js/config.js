@@ -9,17 +9,17 @@ export const CANVAS_HEIGHT = TILE_SIZE * GRID_ROWS;
 export const PROJECTILE_SPEED_TILES_PER_SEC = 10;
 export const MOVE_DELAY = 150; // ms between movement steps when holding a key
 
-// v0.9.3 – attack speed (global cooldown between shots)
-export const ATTACK_COOLDOWN_MS = 400; // 0.2s
+// v0.9.4 – base attack cooldown (ms)
+export const ATTACK_COOLDOWN_MS = 400; // 0.4s
 
 export const PLAYER_START_HP = 3;
 export const PLAYER_MAX_HP = 8;
 export const MIN_MONSTER_RADIUS = 4;
 
 // Monster base speeds (tiles per second)
-export const MONSTER_SPEED_SLOW   = 1;
+export const MONSTER_SPEED_SLOW = 1;
 export const MONSTER_SPEED_MEDIUM = 1.5;
-export const MONSTER_SPEED_FAST   = 3;
+export const MONSTER_SPEED_FAST = 3;
 
 export const SPEED_MAP = {
   slow: MONSTER_SPEED_SLOW,
