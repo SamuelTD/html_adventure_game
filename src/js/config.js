@@ -1,4 +1,4 @@
-export const TILE_SIZE = 48;
+export const TILE_SIZE = 72;
 export const GRID_COLS = 10;
 export const GRID_ROWS = 10;
 export const CANVAS_WIDTH = TILE_SIZE * GRID_COLS;

@@ -2,11 +2,24 @@ import { keysHeld, lastMoveTime, lastShotTime, movePlayer, fireProjectile } from
 import { MOVE_DELAY, SHOOT_COOLDOWN } from './config.js';
 
 window.addEventListener('keydown', e => {
-  keysHeld.add(e.key.toLowerCase());
+  const key = e.key;
+
+  // Prevent the browser from scrolling with arrow keys
+  if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
+    e.preventDefault();
+  }
+
+  keysHeld.add(key.toLowerCase());
 });
 
 window.addEventListener('keyup', e => {
-  keysHeld.delete(e.key.toLowerCase());
+  const key = e.key;
+
+  if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
+    e.preventDefault();
+  }
+
+  keysHeld.delete(key.toLowerCase());
 });
 
 export function handleMovement() {
@@ -35,10 +48,10 @@ export function handleShooting() {
     if (!key.startsWith('arrow')) continue;
 
     let dx = 0, dy = 0, dirName = null;
-    if (key === 'arrowup') { dy = -1; dirName = 'up'; }
-    if (key === 'arrowdown') { dy = 1; dirName = 'down'; }
-    if (key === 'arrowleft') { dx = -1; dirName = 'left'; }
-    if (key === 'arrowright') { dx = 1; dirName = 'right'; }
+    if (key === 'arrowup')    { dy = -1; dirName = 'up'; }
+    if (key === 'arrowdown')  { dy =  1; dirName = 'down'; }
+    if (key === 'arrowleft')  { dx = -1; dirName = 'left'; }
+    if (key === 'arrowright') { dx =  1; dirName = 'right'; }
 
     if (!dirName) continue;
 
