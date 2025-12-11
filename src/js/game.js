@@ -1,8 +1,14 @@
+// js/game.js
+
 import { initAssets } from './assets.js';
 import {
-  initState, resetGame,
-  updateProjectile, updateMonstersMovement
+  initState,
+  resetGame,
+  updateProjectiles,
+  updateMonstersMovement,
+  updateMonsterSpawning
 } from './state.js';
+
 import { handleMovement, handleShooting } from './input.js';
 import { drawFrame } from './render.js';
 
@@ -12,10 +18,11 @@ export async function initGame() {
 }
 
 export function update(dt) {
+  updateMonsterSpawning(dt);
   handleMovement();
   handleShooting();
   updateMonstersMovement();
-  updateProjectile(dt);
+  updateProjectiles(dt);
 }
 
 export function render() {
